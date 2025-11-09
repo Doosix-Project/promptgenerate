@@ -6,9 +6,10 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Sparkles, Copy, Save, Check, Wand2, Image as ImageIcon, SearchCheck } from 'lucide-react';
+import { Loader2, Sparkles, Copy, Save, Check, Wand2, Image as ImageIcon, SearchCheck, Video } from 'lucide-react';
 import { generatePromptFromKeywords } from '@/ai/flows/generate-prompt-from-keywords';
 import { generateImageFromPrompt } from '@/ai/flows/generate-image-from-prompt';
+import { generateVideoFromPrompt } from '@/ai/flows/generate-video-from-prompt';
 import { analyzePrompt, type AnalyzePromptOutput } from '@/ai/flows/analyze-prompt';
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -29,6 +30,11 @@ const PromptForgeClient = () => {
     const [imagePrompt, setImagePrompt] = useState('');
     const [isGeneratingImage, setIsGeneratingImage] = useState(false);
     const [generatedImage, setGeneratedImage] = useState<string | null>(null);
+
+    // Video generation state
+    const [videoPrompt, setVideoPrompt] = useState('');
+    const [isGeneratingVideo, setIsGeneratingVideo] = useState(false);
+    const [generatedVideo, setGeneratedVideo] = useState<string | null>(null);
 
     // Prompt Analysis state
     const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -124,6 +130,32 @@ const PromptForgeClient = () => {
         }
     };
 
+    const handleGenerateVideo = async () => {
+        if (!videoPrompt.trim()) {
+            toast({
+                title: "Prompt required",
+                description: "Please enter a prompt to generate a video.",
+                variant: "destructive",
+            });
+            return;
+        }
+        setIsGeneratingVideo(true);
+        setGeneratedVideo(null);
+        try {
+            const result = await generateVideoFromPrompt({ prompt: videoPrompt });
+            setGeneratedVideo(result.videoUrl);
+        } catch (error) {
+            console.error(error);
+            toast({
+                title: "Error Generating Video",
+                description: "There was an issue generating the video. This can take a minute, so please try again.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsGeneratingVideo(false);
+        }
+    };
+
     const handleCopy = () => {
         if (!prompt) return;
         navigator.clipboard.writeText(prompt);
@@ -154,14 +186,15 @@ const PromptForgeClient = () => {
         <div className="mx-auto p-4 md:p-8">
             <header className="text-center mb-8">
                 <h1 className="text-4xl md:text-5xl font-bold font-headline text-primary">PromptForge</h1>
-                <p className="text-lg text-muted-foreground mt-2">Translate your keywords into powerful AI prompts and images.</p>
+                <p className="text-lg text-muted-foreground mt-2">Translate your keywords into powerful AI prompts, images, and videos.</p>
             </header>
 
             <main className="max-w-3xl mx-auto">
                 <Tabs defaultValue="text" className="w-full">
-                    <TabsList className="grid w-full grid-cols-2">
+                    <TabsList className="grid w-full grid-cols-3">
                         <TabsTrigger value="text"><Sparkles className="mr-2 h-4 w-4" />Prompt Forge</TabsTrigger>
                         <TabsTrigger value="image"><ImageIcon className="mr-2 h-4 w-4" />Image Forge</TabsTrigger>
+                        <TabsTrigger value="video"><Video className="mr-2 h-4 w-4" />Video Forge</TabsTrigger>
                     </TabsList>
                     <TabsContent value="text">
                         <Card className="shadow-lg">
@@ -188,7 +221,7 @@ const PromptForgeClient = () => {
                                     <Label htmlFor="prompt">Generated Prompt</Label>
                                     <Textarea
                                         id="prompt"
-                                        placeholder="Your generated prompt will appear here... or select a template below to get started!"
+                                        placeholder="Your generated prompt will appear here..."
                                         value={prompt}
                                         onChange={(e) => {
                                             setPrompt(e.target.value);
@@ -275,6 +308,45 @@ const PromptForgeClient = () => {
                                             alt="Generated image"
                                             width={512}
                                             height={512}
+                                            className="w-full h-auto"
+                                        />
+                                    </div>
+                                )}
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                    <TabsContent value="video">
+                        <Card className="shadow-lg">
+                            <CardHeader>
+                                <CardTitle className="font-headline">Generate a Video</CardTitle>
+                                <CardDescription>Enter a prompt and let our AI create a short video for you. This may take a minute.</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="video-prompt">Prompt</Label>
+                                    <Textarea
+                                        id="video-prompt"
+                                        placeholder="e.g., A majestic dragon soaring over a mystical forest at dawn."
+                                        value={videoPrompt}
+                                        onChange={(e) => setVideoPrompt(e.target.value)}
+                                        className="min-h-[100px]"
+                                    />
+                                </div>
+                                <Button onClick={handleGenerateVideo} disabled={isGeneratingVideo || !videoPrompt.trim()} className="w-full">
+                                    {isGeneratingVideo ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Video className="mr-2 h-4 w-4" />}
+                                    Generate Video
+                                </Button>
+                                {isGeneratingVideo && (
+                                    <div className="flex flex-col justify-center items-center p-8">
+                                        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                                        <p className="mt-4 text-muted-foreground">Generating your video... This can take up to a minute.</p>
+                                    </div>
+                                )}
+                                {generatedVideo && (
+                                     <div className="mt-4 rounded-lg overflow-hidden border border-border">
+                                        <video
+                                            src={generatedVideo}
+                                            controls
                                             className="w-full h-auto"
                                         />
                                     </div>
