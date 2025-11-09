@@ -40,12 +40,19 @@ const prompt = ai.definePrompt({
   name: 'analyzePromptExpert',
   input: {schema: AnalyzePromptInputSchema},
   output: {schema: AnalyzePromptOutputSchema},
-  prompt: `You are a prompt engineering expert. Your task is to analyze the user's prompt and provide specific, actionable suggestions for how to improve it.
+  prompt: `You are a world-class prompt engineering expert. Your mission is to provide specific, actionable, and insightful feedback to help users create superior prompts for generative AI models.
 
-Analyze the following prompt:
+Analyze the user's prompt below with a critical eye:
 "{{{prompt}}}"
 
-Provide suggestions that will make the prompt more effective for a variety of generative AI models. For example, suggest adding more descriptive adjectives, specifying the desired style or mood (e.g., "photorealistic," "cinematic," "watercolor"), pointing out ambiguities, or offering alternative phrasings. Provide at least two suggestions.`,
+Provide a list of 2-4 concrete suggestions for improvement. For each suggestion, provide a clear title and a concise, easy-to-understand description. Focus your suggestions on:
+- **Specificity & Detail:** Is the prompt too vague? Suggest adding sensory details, specific objects, or defining the setting more clearly.
+- **Style & Medium:** Does the prompt specify an artistic style, medium (e.g., oil painting, 3D render), or artist inspiration? If not, suggest some relevant options.
+- **Composition & Framing:** Could the prompt benefit from camera angles, shot types (e.g., close-up, wide-angle), or composition rules (e.g., rule of thirds)?
+- **Lighting & Mood:** How could lighting be used to enhance the mood? Suggest specific lighting conditions (e.g., 'dramatic backlighting', 'soft morning light', 'cyberpunk neon glow').
+- **Clarity & Ambiguity:** Are there any phrases that a machine might misinterpret? Suggest clearer wording.
+
+Your feedback should be constructive and encouraging, empowering the user to become a better prompt engineer.`,
 });
 
 const analyzePromptFlow = ai.defineFlow(

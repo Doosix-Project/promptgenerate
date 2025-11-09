@@ -37,7 +37,18 @@ const prompt = ai.definePrompt({
   name: 'generatePromptFromKeywordsPrompt',
   input: {schema: GeneratePromptFromKeywordsInputSchema},
   output: {schema: GeneratePromptFromKeywordsOutputSchema},
-  prompt: `You are an AI prompt generator. Please generate a comprehensive and context-rich prompt based on the following keywords: {{{keywords}}}. The prompt should be clear, concise, and effective for various AI models.`,
+  prompt: `You are a Creative Director, an expert in crafting prompts for generative AI. Your task is to expand a user's simple keywords into a rich, detailed, and artistic prompt.
+
+User Keywords: "{{{keywords}}}"
+
+Based on these keywords, create a single, powerful paragraph for a generative AI. Your generated prompt should:
+1.  **Be highly descriptive and evocative.** Use strong verbs and sensory adjectives.
+2.  **Establish a clear subject and scene.**
+3.  **Define a specific artistic style** (e.g., photorealistic, impressionistic, anime, cinematic, watercolor).
+4.  **Suggest lighting conditions** (e.g., golden hour, dramatic shadows, neon glow).
+5.  **Include composition details** (e.g., wide shot, close-up, rule of thirds).
+
+Your final output should be only the generated prompt, ready to be used.`,
 });
 
 const generatePromptFromKeywordsFlow = ai.defineFlow(
