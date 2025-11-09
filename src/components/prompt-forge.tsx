@@ -6,11 +6,14 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Sparkles, Copy, Save, Trash2, Check, Wand2, Image as ImageIcon } from 'lucide-react';
+import { Loader2, Sparkles, Copy, Save, Check, Wand2, Image as ImageIcon, SearchCheck } from 'lucide-react';
 import { generatePromptFromKeywords } from '@/ai/flows/generate-prompt-from-keywords';
 import { generateImageFromPrompt } from '@/ai/flows/generate-image-from-prompt';
+import { analyzePrompt, type AnalyzePromptOutput } from '@/ai/flows/analyze-prompt';
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 type Prompt = string;
 
@@ -26,6 +29,10 @@ const PromptForgeClient = () => {
     const [imagePrompt, setImagePrompt] = useState('');
     const [isGeneratingImage, setIsGeneratingImage] = useState(false);
     const [generatedImage, setGeneratedImage] = useState<string | null>(null);
+
+    // Prompt Analysis state
+    const [isAnalyzing, setIsAnalyzing] = useState(false);
+    const [analysis, setAnalysis] = useState<AnalyzePromptOutput | null>(null);
 
     useEffect(() => {
         try {
@@ -49,6 +56,7 @@ const PromptForgeClient = () => {
           return;
         }
         setIsLoading(true);
+        setAnalysis(null);
         try {
             const result = await generatePromptFromKeywords({ keywords });
             setPrompt(result.prompt);
@@ -61,6 +69,32 @@ const PromptForgeClient = () => {
             });
         } finally {
             setIsLoading(false);
+        }
+    };
+
+    const handleAnalyze = async () => {
+        if (!prompt.trim()) {
+            toast({
+                title: "Prompt required",
+                description: "Please enter a prompt to analyze.",
+                variant: "destructive",
+            });
+            return;
+        }
+        setIsAnalyzing(true);
+        setAnalysis(null);
+        try {
+            const result = await analyzePrompt({ prompt });
+            setAnalysis(result);
+        } catch (error) {
+            console.error(error);
+            toast({
+                title: "Error Analyzing Prompt",
+                description: "There was an issue analyzing the prompt. Please try again later.",
+                variant: "destructive",
+            });
+        } finally {
+            setIsAnalyzing(false);
         }
     };
 
@@ -112,6 +146,7 @@ const PromptForgeClient = () => {
 
     const handleLoad = (promptToLoad: Prompt) => {
         setPrompt(promptToLoad);
+        setAnalysis(null);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
@@ -155,19 +190,53 @@ const PromptForgeClient = () => {
                                         id="prompt"
                                         placeholder="Your generated prompt will appear here... or select a template below to get started!"
                                         value={prompt}
-                                        onChange={(e) => setPrompt(e.target.value)}
+                                        onChange={(e) => {
+                                            setPrompt(e.target.value);
+                                            setAnalysis(null);
+                                        }}
                                         className="min-h-[150px] bg-accent/30"
                                     />
                                 </div>
+                                {isAnalyzing && (
+                                    <div className="flex justify-center items-center p-4">
+                                        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+                                        <p className="ml-4 text-muted-foreground">Analyzing your prompt...</p>
+                                    </div>
+                                )}
+                                {analysis && (
+                                    <div className="space-y-4 pt-4">
+                                         <Alert>
+                                            <SearchCheck className="h-4 w-4" />
+                                            <AlertTitle className="font-headline">Prompt Analysis Complete</AlertTitle>
+                                            <AlertDescription>
+                                                Here are some suggestions to improve your prompt.
+                                            </AlertDescription>
+                                        </Alert>
+                                        <Accordion type="single" collapsible className="w-full">
+                                            {analysis.suggestions.map((suggestion, index) => (
+                                                <AccordionItem value={`item-${index}`} key={index}>
+                                                    <AccordionTrigger>{suggestion.title}</AccordionTrigger>
+                                                    <AccordionContent>
+                                                        {suggestion.description}
+                                                    </AccordionContent>
+                                                </AccordionItem>
+                                            ))}
+                                        </Accordion>
+                                    </div>
+                                )}
                             </CardContent>
                             <CardFooter className="justify-end space-x-2">
+                                <Button variant="outline" onClick={handleAnalyze} disabled={!prompt || isAnalyzing}>
+                                    {isAnalyzing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <SearchCheck className="mr-2 h-4 w-4" />}
+                                    Analyze
+                                </Button>
                                 <Button variant="outline" onClick={handleCopy} disabled={!prompt}>
                                     {isCopied ? <Check className="mr-2 h-4 w-4 text-green-500" /> : <Copy className="mr-2 h-4 w-4" />}
                                     {isCopied ? 'Copied' : 'Copy'}
                                 </Button>
                                 <Button onClick={handleSave} disabled={!prompt.trim() || savedPrompts.includes(prompt)}>
                                     <Save className="mr-2 h-4 w-4" />
-                                    Save Prompt
+                                    Save
                                 </Button>
                             </CardFooter>
                         </Card>
@@ -214,30 +283,7 @@ const PromptForgeClient = () => {
                         </Card>
                     </TabsContent>
                 </Tabs>
-
-                {savedPrompts.length > 0 && (
-                    <section className="mt-12">
-                        <h2 className="text-2xl font-bold font-headline mb-4 text-center text-primary">Saved Prompts</h2>
-                        <div className="grid gap-4">
-                            {savedPrompts.map((savedPrompt, index) => (
-                                <Card key={index} className="transition-shadow hover:shadow-md">
-                                    <CardContent className="p-4">
-                                        <p className="text-muted-foreground text-sm line-clamp-3">{savedPrompt}</p>
-
-                                    </CardContent>
-                                    <CardFooter className="p-4 pt-0 justify-end space-x-2">
-                                        <Button variant="ghost" size="sm" onClick={() => handleLoad(savedPrompt)}>
-                                            <Wand2 className="mr-2 h-4 w-4" /> Use
-                                        </Button>
-                                        <Button variant="destructive" size="sm" onClick={() => handleDelete(savedPrompt)}>
-                                            <Trash2 className="mr-2 h-4 w-4" /> Delete
-                                        </Button>
-                                    </CardFooter>
-                                </Card>
-                            ))}
-                        </div>
-                    </section>
-                )}
+                
             </main>
         </div>
     );
