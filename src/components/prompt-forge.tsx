@@ -8,6 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Sparkles, Copy, Save, Trash2, Check, Wand2 } from 'lucide-react';
 import { generatePromptFromKeywords } from '@/ai/flows/generate-prompt-from-keywords';
 import { useToast } from "@/hooks/use-toast";
+import { promptTemplates, PromptTemplate } from '@/lib/prompt-templates';
 
 type Prompt = string;
 
@@ -81,6 +82,11 @@ const PromptForgeClient = () => {
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    const handleUseTemplate = (template: string) => {
+        setPrompt(template);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     return (
         <div className="mx-auto p-4 md:p-8">
             <header className="text-center mb-8">
@@ -113,7 +119,7 @@ const PromptForgeClient = () => {
                             <Label htmlFor="prompt">Generated Prompt</Label>
                             <Textarea
                                 id="prompt"
-                                placeholder="Your generated prompt will appear here..."
+                                placeholder="Your generated prompt will appear here... or select a template below to get started!"
                                 value={prompt}
                                 onChange={(e) => setPrompt(e.target.value)}
                                 className="min-h-[150px] bg-accent/30"
@@ -132,6 +138,27 @@ const PromptForgeClient = () => {
                     </CardFooter>
                 </Card>
 
+                <section className="mt-12">
+                    <h2 className="text-2xl font-bold font-headline mb-4 text-center text-primary">Prompt Templates</h2>
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                        {promptTemplates.map((template, index) => (
+                            <Card key={index} className="transition-shadow hover:shadow-md flex flex-col">
+                                <CardHeader>
+                                    <CardTitle className="text-xl">{template.title}</CardTitle>
+                                    <CardDescription>{template.description}</CardDescription>
+                                </CardHeader>
+                                <CardContent className="flex-grow">
+                                </CardContent>
+                                <CardFooter>
+                                    <Button variant="ghost" size="sm" onClick={() => handleUseTemplate(template.template)}>
+                                        <Wand2 className="mr-2 h-4 w-4" /> Use Template
+                                    </Button>
+                                </CardFooter>
+                            </Card>
+                        ))}
+                    </div>
+                </section>
+
                 {savedPrompts.length > 0 && (
                     <section className="mt-12">
                         <h2 className="text-2xl font-bold font-headline mb-4 text-center text-primary">Saved Prompts</h2>
@@ -140,6 +167,7 @@ const PromptForgeClient = () => {
                                 <Card key={index} className="transition-shadow hover:shadow-md">
                                     <CardContent className="p-4">
                                         <p className="text-muted-foreground text-sm line-clamp-3">{savedPrompt}</p>
+
                                     </CardContent>
                                     <CardFooter className="p-4 pt-0 justify-end space-x-2">
                                         <Button variant="ghost" size="sm" onClick={() => handleLoad(savedPrompt)}>
